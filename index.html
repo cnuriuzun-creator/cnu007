@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="tr"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Molekül Mimarı: Bağ, Hibritleşme ve VSEPR Oyunu</title>
+<style>
+  :root {
+    --bg: #070d19;
+    --panel: #0f172a;
+    --card: #162238;
+    --card2: #1e2f4d;
+    --border: #2c4368;
+    --accent: #38bdf8;
+    --accent2: #a855f7;
+    --ok: #22c55e;
+    --bad: #ef4444;
+    --warn: #f59e0b;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body {
+    background: radial-gradient(circle at top, #101e38 0%, var(--bg) 65%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: rgba(15, 23, 42, 0.92);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .title-group h1 { font-size: 16px; font-weight: 700; color: var(--text); }
+  .title-group p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .hud { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .badge {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .badge span { color: var(--accent); font-weight: 700; }
+  .badge.combo span { color: var(--warn); }
+  .badge.lives span { color: var(--ok); }
+
+  .mode-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: rgba(11, 18, 33, 0.75);
+    border-bottom: 1px solid rgba(44, 67, 104, 0.5);
+    flex-wrap: wrap;
+  }
+  .mode-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mode-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .mode-btn:hover { color: var(--text); border-color: var(--accent); }
+  .mode-btn.active {
+    background: linear-gradient(135deg, #0284c7, #6d28d9);
+    color: #fff;
+    border-color: transparent;
+  }
+  .export-trigger-btn {
+    background: rgba(56, 189, 248, 0.15);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .export-trigger-btn:hover {
+    background: rgba(56, 189, 248, 0.28);
+    color: #fff;
+  }
+
+  .main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 320px 1fr 330px;
+    gap: 14px;
+    padding: 14px 20px 20px;
+    min-height: 0;
+  }
+  @media (max-width: 1020px) {
+    .main { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .panel-title {
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .mission-box {
+    background: linear-gradient(145deg, rgba(2, 132, 199, 0.18), rgba(109, 40, 217, 0.18));
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .mission-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.2);
+    color: #7dd3fc;
+    margin-bottom: 6px;
+  }
+  .mission-goal { font-size: 14px; font-weight: 700; line-height: 1.4; margin-bottom: 6px; }
+  .mission-hint { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  .control-group {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .control-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .stepper { display: flex; align-items: center; gap: 8px; }
+  .stepper button {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--accent);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .stepper button:hover { background: var(--accent); color: #061021; }
+  .stepper .num { min-width: 22px; text-align: center; font-weight: 700; font-size: 14px; }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip {
+    background: var(--panel);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .chip.active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .primary-btn {
+    width: 100%;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .primary-btn:hover { filter: brightness(1.08); }
+  .secondary-btn {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .secondary-btn:hover { border-color: var(--accent); }
+
+  .stage-wrap {
+    position: relative;
+    background: radial-gradient(circle at center, #132340 0%, #060b14 78%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    min-height: 360px;
+    display: flex;
+    flex-direction: column;
+  }
+  .stage-top {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .pill-box {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    pointer-events: auto;
+  }
+  canvas { width: 100%; height: 100%; flex: 1; display: block; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+
+  .feedback-banner {
+    margin: 0 12px 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    display: none;
+    z-index: 2;
+  }
+  .feedback-banner.ok {
+    display: block;
+    background: rgba(34, 197, 94, 0.18);
+    border: 1px solid var(--ok);
+    color: #bbf7d0;
+  }
+  .feedback-banner.bad {
+    display: block;
+    background: rgba(239, 68, 68, 0.18);
+    border: 1px solid var(--bad);
+    color: #fecaca;
+  }
+
+  .spec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .spec {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 10px;
+  }
+  .spec .k { font-size: 11px; color: var(--muted); }
+  .spec .v { font-size: 13.5px; font-weight: 700; margin-top: 2px; color: var(--text); }
+
+  .challenge-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .challenge-prompt { font-size: 14px; font-weight: 700; line-height: 1.45; margin-bottom: 10px; }
+  .choice-btn {
+    width: 100%;
+    text-align: left;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-bottom: 7px;
+    cursor: pointer;
+  }
+  .choice-btn:hover { border-color: var(--accent); }
+  .choice-btn.right { background: rgba(34, 197, 94, 0.22); border-color: var(--ok); color: #dcfce7; }
+  .choice-btn.wrong { background: rgba(239, 68, 68, 0.22); border-color: var(--bad); color: #fee2e2; }
+
+  /* Dışa Aktar Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 17, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: 100%;
+    max-width: 680px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .modal-head h2 { font-size: 16px; font-weight: 700; }
+  .close-btn {
+    background: var(--card);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .export-block {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .export-block label { font-size: 12.5px; font-weight: 700; color: var(--accent); }
+  .export-block p { font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .export-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (max-width: 600px) { .export-row { grid-template-columns: 1fr; } }
+  textarea.code-box {
+    width: 100%;
+    min-height: 105px;
+    background: #060b14;
+    color: #e2e8f0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    resize: vertical;
+  }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn-row .primary-btn, .btn-row .secondary-btn { width: auto; flex: 1; min-width: 140px; }
+  .status-note { font-size: 12px; color: #4ade80; min-height: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="title-group">
+    <h1>🧪 Molekül Mimarı: Bağ, Hibritleşme &amp; VSEPR Oyunu</h1>
+    <p>Merkez atomu kur, elektron çiftlerini yerleştir, görevleri tamamla ve hızlı karar turunda puan topla</p>
+  </div>
+  <div class="hud">
+    <div class="badge">Puan: <span id="scoreDisp">0</span></div>
+    <div class="badge combo">Seri: <span id="comboDisp">0x</span></div>
+    <div class="badge lives">Can: <span id="livesDisp">♥♥♥</span></div>
+    <div class="badge">Görev: <span id="levelDisp">1 / 6</span></div>
+  </div>
+</header>
+
+<div class="mode-bar">
+  <div class="mode-tabs">
+    <button class="mode-btn active" id="tabBuild" onclick="switchMode('build')">1. Molekül İnşa Görevi</button>
+    <button class="mode-btn" id="tabSprint" onclick="switchMode('sprint')">2. Hızlı Analiz Avı</button>
+    <button class="mode-btn" id="tabSandbox" onclick="switchMode('sandbox')">3. Serbest Laboratuvar</button>
+  </div>
+  <button class="export-trigger-btn" onclick="openExportModal()">📤 Dışa Aktar / Google Sites</button>
+</div>
+
+<div class="main">
+  <!-- Sol Panel: İnşa Kontrolleri -->
+  <section class="panel" id="leftBuildPanel">
+    <div class="panel-title">Görev &amp; İnşa Masası</div>
+    <div class="mission-box" id="missionBox">
+      <div class="mission-tag" id="missionTag">GÖREV 1 • DÜZGÜN DÖRTYÜZLÜ</div>
+      <div class="mission-goal" id="missionGoal">AX₄ geometrisine sahip, sp³ hibritleşmiş ve apolar bir molekül kurun (ör. CH₄).</div>
+      <div class="mission-hint" id="missionHint">Merkez C, X = 4, E = 0 ve tekli bağ seçin.</div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-top">
+        <span>Merkez Atom (A)</span>
+      </div>
+      <div class="chip-row" id="centerChips"><button class="chip">Be (Berilyum)</button><button class="chip">B (Bor)</button><button class="chip active">C (Karbon)</button><button class="chip">N (Azot)</button><button class="chip">O (Oksijen)</button></div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-top">
+        <span>Bağlı Grup Sayısı (X)</span>
+        <div class="stepper">
+          <button onclick="adjX(-1)">-</button>
+          <span class="num" id="xNum">4</span>
+          <button onclick="adjX(1)">+</button>
+        </div>
+      </div>
+      <div class="control-top" style="margin-top:8px; margin-bottom:0;">
+        <span>Ortaklanmamış e⁻ Çifti (E)</span>
+        <div class="stepper">
+          <button onclick="adjE(-1)">-</button>
+          <span class="num" id="eNum">0</span>
+          <button onclick="adjE(1)">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="control-top"><span>Çoklu Bağ Tipi (Merkezde)</span></div>
+      <div class="chip-row">
+        <button class="chip active" id="bondSingle" onclick="setBondOrder(1)">Tekli (σ)</button>
+        <button class="chip" id="bondDouble" onclick="setBondOrder(2)">İkili (1σ + 1π)</button>
+        <button class="chip" id="bondTriple" onclick="setBondOrder(3)">Üçlü (1σ + 2π)</button>
+      </div>
+    </div>
+
+    <button class="primary-btn" id="checkBuildBtn" onclick="checkMission()">Modeli Doğrula ve Puan Al</button>
+    <button class="secondary-btn" onclick="nextMission()">Yeni Göreve Geç</button>
+  </section>
+
+  <!-- Sol Panel: Hızlı Analiz Avı -->
+  <section class="panel" id="leftSprintPanel" style="display:none;">
+    <div class="panel-title">Hızlı Analiz Avı</div>
+    <div class="mission-box">
+      <div class="mission-tag">KARAR OYUNU</div>
+      <div class="mission-goal">Sahnedeki molekül modeline ve verilere bakarak doğru seçeneği işaretleyin.</div>
+      <div class="mission-hint">Üst üste doğru cevaplarda seri çarpanı (combo) artar; hatalı seçimde bir can azalır.</div>
+    </div>
+    <button class="secondary-btn" onclick="resetGame()">Oyunu Sıfırla</button>
+  </section>
+
+  <!-- Orta Sahne -->
+  <section class="stage-wrap">
+    <div class="stage-top">
+      <div class="pill-box"><strong id="stageFormula" style="color:#38bdf8;">AX4 (C)</strong> • <span id="stageGeom">Düzgün dörtyüzlü • 109,5°</span></div>
+      <div class="pill-box" style="color:#94a3b8;">Sürükle: Döndür • Tekerlek: Yakınlaştır</div>
+    </div>
+    <canvas id="gameCanvas" width="514" height="568"></canvas>
+    <div class="feedback-banner" id="feedbackBanner"></div>
+  </section>
+
+  <!-- Sağ Panel: Canlı Molekül Özellikleri veya Soru Kartı -->
+  <section class="panel">
+    <div id="rightSpecBox">
+      <div class="panel-title">Canlı Molekül Analizi</div>
+      <div class="spec-grid">
+        <div class="spec"><div class="k">VSEPR Gösterimi</div><div class="v" id="spVsepr" style="color:#c084fc;">AX4</div></div>
+        <div class="spec"><div class="k">Hibritleşme</div><div class="v" id="spHybrid" style="color:#4ade80;">sp³</div></div>
+        <div class="spec"><div class="k">Molekül Geometrisi</div><div class="v" id="spGeom">Düzgün dörtyüzlü</div></div>
+        <div class="spec"><div class="k">Bağ Açısı</div><div class="v" id="spAngle" style="color:#fbbf24;">109,5°</div></div>
+        <div class="spec"><div class="k">Sigma (σ) Bağı</div><div class="v" id="spSigma" style="color:#38bdf8;">4</div></div>
+        <div class="spec"><div class="k">Pi (π) Bağı</div><div class="v" id="spPi" style="color:#f472b6;">0</div></div>
+      </div>
+      <div class="control-group" style="margin-top:4px;">
+        <div class="control-top" style="margin-bottom:4px;"><span>Polarite Yorumu</span></div>
+        <div id="spPolarity" style="font-size:12.5px; color:#cbd5e1; line-height:1.45;">Apolar molekül: Ortaklanmamış çift bulunmadığında ve bağlı gruplar simetrik olduğunda net itme dengelenir.</div>
+      </div>
+    </div>
+
+    <div id="rightSprintBox" style="display:none;">
+      <div class="panel-title">Görev Sorusu</div>
+      <div class="challenge-card">
+        <div class="challenge-prompt" id="sprintQ"></div>
+        <div id="sprintOpts"></div>
+        <div id="sprintExp" style="font-size:12px; color:#cbd5e1; margin-top:8px; line-height:1.4;"></div>
+        <button class="primary-btn" id="sprintNextBtn" style="display:none; margin-top:8px;" onclick="nextSprintQ()">Sonraki Soru</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Dışa Aktar Penceresi -->
+
+
+<script>
+const CENTERS = [
+  { sym: "Be", name: "Berilyum", color: "#84cc16", maxX: 2, maxE: 0 },
+  { sym: "B",  name: "Bor",      color: "#ec4899", maxX: 3, maxE: 0 },
+  { sym: "C",  name: "Karbon",   color: "#475569", maxX: 4, maxE: 0 },
+  { sym: "N",  name: "Azot",     color: "#2563eb", maxX: 3, maxE: 1 },
+  { sym: "O",  name: "Oksijen",  color: "#dc2626", maxX: 2, maxE: 2 }
+];
+
+const MISSIONS = [
+  { tag: "GÖREV 1 • DÜZGÜN DÖRTYÜZLÜ", goal: "AX₄ geometrisine sahip, sp³ hibritleşmiş ve apolar bir molekül kurun (ör. CH₄).", hint: "Merkez C, X = 4, E = 0 ve tekli bağ seçin.", check: s => s.center === "C" && s.x === 4 && s.e === 0 && s.order === 1 },
+  { tag: "GÖREV 2 • ÜÇGEN PİRAMİT", goal: "Merkezde 1 ortaklanmamış elektron çifti (E) bulunan AX₃E modelini oluşturun (ör. NH₃).", hint: "Merkez N, X = 3 ve E = 1 yapın.", check: s => s.center === "N" && s.x === 3 && s.e === 1 && s.order === 1 },
+  { tag: "GÖREV 3 • KIRIK DOĞRU (104,5°)", goal: "2 ortaklanmamış elektron çiftinin bağ açısını 104,5°'ye daralttığı AX₂E₂ modelini kurun (ör. H₂O).", hint: "Merkez O, X = 2 ve E = 2 seçin.", check: s => s.center === "O" && s.x === 2 && s.e === 2 && s.order === 1 },
+  { tag: "GÖREV 4 • DÜZLEM ÜÇGEN", goal: "120° bağ açısına sahip, ortaklanmamış elektron çifti olmayan AX₃ modelini kurun (ör. BH₃).", hint: "Merkez B, X = 3 ve E = 0 seçin.", check: s => s.center === "B" && s.x === 3 && s.e === 0 && s.order === 1 },
+  { tag: "GÖREV 5 • DOĞRUSAL (180°)", goal: "180° bağ açısına sahip sp hibritleşmiş AX₂ modelini oluşturun (ör. BeH₂).", hint: "Merkez Be, X = 2 ve E = 0 seçin.", check: s => s.center === "Be" && s.x === 2 && s.e === 0 && s.order === 1 },
+  { tag: "GÖREV 6 • Pİ BAĞI KEŞFİ", goal: "Karbon merkezli, sp² elektron yoğunluğuna karşılık gelen ikili bağ (1σ + 1π) düzenini deneyin.", hint: "Merkez C, X = 3, E = 0 ve İkili (1σ + 1π) bağ seçin.", check: s => s.center === "C" && s.x === 3 && s.e === 0 && s.order === 2 }
+];
+
+const SPRINT_QS = [
+  { q: "VSEPR gösterimi AX₂E₂ olan H₂O molekülünün geometrisi ve yaklaşık bağ açısı nedir?", opts: ["Kırık doğru • 104,5°", "Doğrusal • 180°", "Üçgen piramit • 107°", "Düzgün dörtyüzlü • 109,5°"], ans: 0, exp: "Oksijen atomundaki 2 ortaklanmamış elektron çifti bağları iterek açıyı 104,5° yapar ve kırık doğru geometri oluşturur." },
+  { q: "CH₄ (109,5°), NH₃ (107°) ve H₂O (104,5°) diziliminde bağ açısının küçülmesinin temel nedeni nedir?", opts: ["Ortaklanmamış elektron çifti (E) sayısının artması", "Merkez atom yarıçapının sonsuza gitmesi", "Sigma bağlarının pi bağına dönüşmesi", "Molekül kütlesinin azalması"], ans: 0, exp: "Ortaklanmamış elektron çiftleri bağ elektronlarına göre daha güçlü itme uygular." },
+  { q: "VSEPR gösterimi AX₃ olan ve merkez atomu oktete uymayan (6 değerlik elektronu içeren) örnek hangisidir?", opts: ["BH₃", "NH₃", "CH₄", "H₂O"], ans: 0, exp: "BH₃ molekülünde merkez B atomu çevresinde 6 elektron bulunur; geometri düzlem üçgen ve bağ açısı 120°'dir." },
+  { q: "Bir ikili bağ (örneğin C=C) hangi bağ türlerinden oluşur?", opts: ["1 sigma (σ) ve 1 pi (π)", "2 sigma (σ) ve 0 pi (π)", "0 sigma (σ) ve 2 pi (π)", "2 sigma (σ) ve 2 pi (π)"], ans: 0, exp: "İlk bağ sigma (σ), ikinci bağ ise yan yana örtüşen p orbitallerinin oluşturduğu pi (π) bağıdır." },
+  { q: "Simetrik yapıya sahip AX₄ (örneğin CH₄) ve AX₃ (örneğin BH₃) moleküllerinin polaritesi nasıldır?", opts: ["Apolar", "Polar", "İyonik", "Metalik"], ans: 0, exp: "Bağlar polar olsa bile elektron yoğunluğu simetrik dağıldığından net dipol moment sıfırdır; molekül apolardır." }
+];
+
+const state = {
+  mode: "build",
+  center: "C",
+  x: 4,
+  e: 0,
+  order: 1,
+  score: 0,
+  combo: 0,
+  lives: 3,
+  missionIdx: 0,
+  sprintIdx: 0,
+  sprintDone: false,
+  rotX: 0.35,
+  rotY: 0.5,
+  zoom: 112
+};
+
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = Math.max(240, Math.floor(rect.width));
+  canvas.height = Math.max(240, Math.floor(rect.height));
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+let dragging = false, lastX = 0, lastY = 0;
+canvas.addEventListener("mousedown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener("mouseup", () => dragging = false);
+window.addEventListener("mousemove", e => {
+  if (!dragging) return;
+  state.rotY += (e.clientX - lastX) * 0.01;
+  state.rotX += (e.clientY - lastY) * 0.01;
+  lastX = e.clientX;
+  lastY = e.clientY;
+});
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  state.zoom = Math.max(65, Math.min(185, state.zoom + (e.deltaY < 0 ? 8 : -8)));
+}, { passive: false });
+
+function analyze() {
+  const total = state.x + state.e;
+  const vsepr = "AX" + state.x + (state.e > 0 ? (state.e === 1 ? "E" : "E" + state.e) : "");
+  const hybrid = total <= 2 ? "sp" : (total === 3 ? "sp²" : "sp³");
+  let geom = "Düzgün dörtyüzlü", angle = "109,5°";
+  if (total === 2) {
+    geom = "Doğrusal";
+    angle = "180°";
+  } else if (total === 3) {
+    geom = state.e === 0 ? "Düzlem üçgen" : "Kırık doğru";
+    angle = state.e === 0 ? "120°" : "< 120°";
+  } else {
+    geom = state.e === 0 ? "Düzgün dörtyüzlü" : (state.e === 1 ? "Üçgen piramit" : "Kırık doğru");
+    angle = state.e === 0 ? "109,5°" : (state.e === 1 ? "107°" : "104,5°");
+  }
+  const piPerBond = state.order === 2 ? 1 : (state.order === 3 ? 2 : 0);
+  const sigmaCount = state.x;
+  const piCount = state.x * piPerBond;
+  const polarText = (state.e === 0 && (state.x === 2 || state.x === 3 || state.x === 4))
+    ? "Apolar molekül: Ortaklanmamış çift bulunmadığında ve bağlı gruplar simetrik olduğunda net itme dengelenir."
+    : "Polar molekül: Ortaklanmamış elektron çiftleri (E) elektron dağılımında asimetri oluşturarak polariteyi artırır.";
+  return { vsepr, hybrid, geom, angle, sigmaCount, piCount, polarText };
+}
+
+function getDirs(count) {
+  if (count === 2) return [[-1.9, 0, 0], [1.9, 0, 0]];
+  if (count === 3) return [[0, 1.9, 0], [-1.65, -0.95, 0], [1.65, -0.95, 0]];
+  return [[0, 1.85, 0], [1.74, -0.62, 0], [-0.87, -0.62, 1.5], [-0.87, -0.62, -1.5]];
+}
+
+function project(pt) {
+  const cx = Math.cos(state.rotX), sx = Math.sin(state.rotX);
+  const y1 = pt[1] * cx - pt[2] * sx;
+  const z1 = pt[1] * sx + pt[2] * cx;
+  const cy = Math.cos(state.rotY), sy = Math.sin(state.rotY);
+  const x2 = pt[0] * cy + z1 * sy;
+  const z2 = -pt[0] * sy + z1 * cy;
+  const sc = (7.5 / (7.5 + z2)) * state.zoom;
+  return { x: canvas.width / 2 + x2 * sc, y: canvas.height / 2 - y1 * sc, z: z2, sc };
+}
+
+function renderScene() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!dragging) state.rotY += 0.006;
+
+  const info = analyze();
+  const cObj = CENTERS.find(c => c.sym === state.center) || CENTERS[2];
+  document.getElementById("stageFormula").textContent = `${info.vsepr} (${cObj.sym})`;
+  document.getElementById("stageGeom").textContent = `${info.geom} • ${info.angle}`;
+  document.getElementById("spVsepr").textContent = info.vsepr;
+  document.getElementById("spHybrid").textContent = info.hybrid;
+  document.getElementById("spGeom").textContent = info.geom;
+  document.getElementById("spAngle").textContent = info.angle;
+  document.getElementById("spSigma").textContent = String(info.sigmaCount);
+  document.getElementById("spPi").textContent = String(info.piCount);
+  document.getElementById("spPolarity").textContent = info.polarText;
+
+  const dirs = getDirs(Math.max(2, Math.min(4, state.x + state.e)));
+  const p0 = project([0, 0, 0]);
+  const drawables = [{ kind: "atom", z: p0.z, p: p0, r: 0.56, color: cObj.color, label: cObj.sym, textDark: false }];
+
+  for (let i = 0; i < state.x; i++) {
+    const d = dirs[i % dirs.length];
+    const pa = project(d);
+    drawables.push({ kind: "bond", z: (p0.z + pa.z) / 2, p1: p0, p2: pa, order: state.order });
+    drawables.push({ kind: "atom", z: pa.z, p: pa, r: 0.4, color: "#38bdf8", label: "X", textDark: true });
+  }
+
+  for (let j = 0; j < state.e; j++) {
+    const d = dirs[(state.x + j) % dirs.length];
+    const pl = project([d[0] * 0.72, d[1] * 0.72, d[2] * 0.72]);
+    drawables.push({ kind: "lp", z: pl.z, p: pl });
+  }
+
+  drawables.sort((a, b) => b.z - a.z);
+
+  drawables.forEach(item => {
+    if (item.kind === "bond") {
+      const dx = item.p2.x - item.p1.x, dy = item.p2.y - item.p1.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const offsets = item.order === 1 ? [0] : (item.order === 2 ? [-5, 5] : [-8, 0, 8]);
+      offsets.forEach((off, idx) => {
+        ctx.beginPath();
+        ctx.moveTo(item.p1.x + nx * off, item.p1.y + ny * off);
+        ctx.lineTo(item.p2.x + nx * off, item.p2.y + ny * off);
+        ctx.lineWidth = item.order === 1 ? 5 : 3.5;
+        ctx.strokeStyle = (item.order > 1 && idx !== Math.floor(offsets.length / 2)) ? "#c084fc" : "#94a3b8";
+        ctx.stroke();
+      });
+    } else if (item.kind === "lp") {
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(item.p.x, item.p.y, 13, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      ctx.arc(item.p.x - 4, item.p.y, 3.5, 0, Math.PI * 2);
+      ctx.arc(item.p.x + 4, item.p.y, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const rad = Math.max(12, item.r * item.p.sc);
+      ctx.fillStyle = item.color;
+      ctx.beginPath();
+      ctx.arc(item.p.x, item.p.y, rad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#090f1d";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = item.textDark ? "#090f1d" : "#ffffff";
+      ctx.font = "bold 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(item.label, item.p.x, item.p.y);
+    }
+  });
+
+  requestAnimationFrame(renderScene);
+}
+
+function buildCenterChips() {
+  const wrap = document.getElementById("centerChips");
+  wrap.innerHTML = "";
+  CENTERS.forEach(c => {
+    const b = document.createElement("button");
+    b.className = "chip" + (state.center === c.sym ? " active" : "");
+    b.textContent = `${c.sym} (${c.name})`;
+    b.onclick = () => {
+      state.center = c.sym;
+      if (state.x > c.maxX) state.x = c.maxX;
+      if (state.e > c.maxE) state.e = c.maxE;
+      syncControls();
+      buildCenterChips();
+    };
+    wrap.appendChild(b);
+  });
+}
+
+function syncControls() {
+  document.getElementById("xNum").textContent = state.x;
+  document.getElementById("eNum").textContent = state.e;
+  document.getElementById("bondSingle").classList.toggle("active", state.order === 1);
+  document.getElementById("bondDouble").classList.toggle("active", state.order === 2);
+  document.getElementById("bondTriple").classList.toggle("active", state.order === 3);
+}
+
+function adjX(d) {
+  const cObj = CENTERS.find(c => c.sym === state.center) || CENTERS[2];
+  const nx = state.x + d;
+  if (nx >= 2 && nx <= cObj.maxX && nx + state.e <= 4) {
+    state.x = nx;
+    syncControls();
+  }
+}
+
+function adjE(d) {
+  const cObj = CENTERS.find(c => c.sym === state.center) || CENTERS[2];
+  const ne = state.e + d;
+  if (ne >= 0 && ne <= cObj.maxE && state.x + ne <= 4) {
+    state.e = ne;
+    syncControls();
+  }
+}
+
+function setBondOrder(ord) {
+  state.order = ord;
+  syncControls();
+}
+
+function showFeedback(ok, msg) {
+  const el = document.getElementById("feedbackBanner");
+  el.className = "feedback-banner " + (ok ? "ok" : "bad");
+  el.textContent = msg;
+}
+
+function updateHud() {
+  document.getElementById("scoreDisp").textContent = state.score;
+  document.getElementById("comboDisp").textContent = `${state.combo}x`;
+  document.getElementById("livesDisp").textContent = "♥".repeat(Math.max(0, state.lives)) || "0";
+  document.getElementById("levelDisp").textContent = `${state.missionIdx + 1} / ${MISSIONS.length}`;
+}
+
+function loadMission() {
+  const m = MISSIONS[state.missionIdx];
+  document.getElementById("missionTag").textContent = m.tag;
+  document.getElementById("missionGoal").textContent = m.goal;
+  document.getElementById("missionHint").textContent = m.hint;
+  document.getElementById("feedbackBanner").className = "feedback-banner";
+  updateHud();
+}
+
+function checkMission() {
+  const m = MISSIONS[state.missionIdx];
+  if (m.check(state)) {
+    state.combo += 1;
+    const gain = 100 * state.combo;
+    state.score += gain;
+    updateHud();
+    showFeedback(true, `Harika! Görev tamamlandı (+${gain} puan). Sonraki göreve geçebilirsiniz.`);
+  } else {
+    state.combo = 0;
+    state.lives = Math.max(0, state.lives - 1);
+    updateHud();
+    showFeedback(false, `Henüz hedef yapı oluşmadı. İpucu: ${m.hint}`);
+  }
+}
+
+function nextMission() {
+  state.missionIdx = (state.missionIdx + 1) % MISSIONS.length;
+  loadMission();
+}
+
+function loadSprintQ() {
+  state.sprintDone = false;
+  const item = SPRINT_QS[state.sprintIdx];
+  document.getElementById("sprintQ").textContent = `Soru ${state.sprintIdx + 1}/${SPRINT_QS.length}: ${item.q}`;
+  document.getElementById("sprintExp").textContent = "";
+  document.getElementById("sprintNextBtn").style.display = "none";
+  const box = document.getElementById("sprintOpts");
+  box.innerHTML = "";
+  const letters = ["A", "B", "C", "D"];
+  item.opts.forEach((op, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "choice-btn";
+    btn.textContent = `${letters[idx]}) ${op}`;
+    btn.onclick = () => {
+      if (state.sprintDone) return;
+      state.sprintDone = true;
+      if (idx === item.ans) {
+        btn.classList.add("right");
+        state.combo += 1;
+        const gain = 120 * state.combo;
+        state.score += gain;
+        document.getElementById("sprintExp").textContent = `Doğru (+${gain} puan): ${item.exp}`;
+      } else {
+        btn.classList.add("wrong");
+        box.children[item.ans].classList.add("right");
+        state.combo = 0;
+        state.lives = Math.max(0, state.lives - 1);
+        document.getElementById("sprintExp").textContent = `Yanlış: ${item.exp}`;
+      }
+      updateHud();
+      document.getElementById("sprintNextBtn").style.display = "block";
+    };
+    box.appendChild(btn);
+  });
+}
+
+function nextSprintQ() {
+  state.sprintIdx = (state.sprintIdx + 1) % SPRINT_QS.length;
+  loadSprintQ();
+}
+
+function switchMode(md) {
+  state.mode = md;
+  document.getElementById("tabBuild").classList.toggle("active", md === "build");
+  document.getElementById("tabSprint").classList.toggle("active", md === "sprint");
+  document.getElementById("tabSandbox").classList.toggle("active", md === "sandbox");
+  document.getElementById("leftBuildPanel").style.display = md === "sprint" ? "none" : "flex";
+  document.getElementById("leftSprintPanel").style.display = md === "sprint" ? "flex" : "none";
+  document.getElementById("rightSpecBox").style.display = md === "sprint" ? "none" : "block";
+  document.getElementById("rightSprintBox").style.display = md === "sprint" ? "block" : "none";
+  document.getElementById("checkBuildBtn").style.display = md === "sandbox" ? "none" : "block";
+  document.getElementById("missionBox").style.display = md === "sandbox" ? "none" : "block";
+  document.getElementById("feedbackBanner").className = "feedback-banner";
+  if (md === "sprint") loadSprintQ();
+  else loadMission();
+}
+
+function resetGame() {
+  state.score = 0;
+  state.combo = 0;
+  state.lives = 3;
+  state.missionIdx = 0;
+  state.sprintIdx = 0;
+  updateHud();
+  if (state.mode === "sprint") loadSprintQ();
+  else loadMission();
+}
+
+/* Dışa Aktar İşlevleri */
+function getExportPayload() {
+  return {
+    mode: state.mode,
+    center: state.center,
+    x: state.x,
+    e: state.e,
+    order: state.order,
+    score: state.score,
+    combo: state.combo,
+    lives: state.lives,
+    missionIdx: state.missionIdx,
+    sprintIdx: state.sprintIdx
+  };
+}
+
+function buildStandaloneHtmlWithPreset(preset) {
+  let docHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  const modalEl = document.getElementById("exportModal");
+  if (modalEl) {
+    docHtml = docHtml.replace(modalEl.outerHTML, "");
+  }
+  const initSnippet = `\n<script>(function(){try{const p=${JSON.stringify(preset)};if(typeof state==="object"){Object.assign(state,p);if(typeof buildCenterChips==="function")buildCenterChips();if(typeof syncControls==="function")syncControls();if(typeof switchMode==="function")switchMode(state.mode||"build");if(typeof updateHud==="function")updateHud();}}catch(e){}})();<\/script>\n`;
+  return docHtml.replace("
+<script>(function(){try{const p={"mode":"build","center":"C","x":4,"e":0,"order":1,"score":0,"combo":0,"lives":3,"missionIdx":0,"sprintIdx":0};if(typeof state==="object"){Object.assign(state,p);if(typeof buildCenterChips==="function")buildCenterChips();if(typeof syncControls==="function")syncControls();if(typeof switchMode==="function")switchMode(state.mode||"build");if(typeof updateHud==="function")updateHud();}}catch(e){}})();</script>
+</body>", initSnippet + "</body>");
+}
+
+function buildGoogleSitesEmbedSnippet() {
+  const h = Math.max(420, Math.min(1400, Number(document.getElementById("embedHeightInput").value) || 720));
+  const rawHtml = buildStandaloneHtmlWithPreset(getExportPayload());
+  const srcdocEscaped = rawHtml.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  return `<iframe title="Molekül Mimarı: Bağ, Hibritleşme ve VSEPR Oyunu" srcdoc="${srcdocEscaped}" style="width:100%;height:${h}px;border:0;border-radius:12px;" loading="lazy"></iframe>`;
+}
+
+function refreshExportTexts() {
+  const info = analyze();
+  document.getElementById("exportFormulaLabel").textContent = `${info.vsepr} (${state.center})`;
+  document.getElementById("gsitesEmbedCode").value = buildGoogleSitesEmbedSnippet();
+  document.getElementById("jsonStateBox").value = JSON.stringify(getExportPayload(), null, 2);
+}
+
+function openExportModal() {
+  document.getElementById("exportStatusNote").textContent = "";
+  refreshExportTexts();
+  document.getElementById("exportModal").classList.add("open");
+}
+
+function closeExportModal() {
+  document.getElementById("exportModal").classList.remove("open");
+}
+
+function copyTextArea(id, successMsg) {
+  const el = document.getElementById(id);
+  el.select();
+  el.setSelectionRange(0, el.value.length);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(el.value).then(() => {
+      document.getElementById("exportStatusNote").textContent = successMsg;
+    }).catch(() => {
+      document.execCommand("copy");
+      document.getElementById("exportStatusNote").textContent = successMsg;
+    });
+  } else {
+    document.execCommand("copy");
+    document.getElementById("exportStatusNote").textContent = successMsg;
+  }
+}
+
+function downloadStandaloneHtml() {
+  const htmlContent = buildStandaloneHtmlWithPreset(getExportPayload());
+  const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "Molekul_Mimari_Oyunu.html";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  document.getElementById("exportStatusNote").textContent = "Molekul_Mimari_Oyunu.html indirildi.";
+}
+
+function applyJsonState() {
+  try {
+    const parsed = JSON.parse(document.getElementById("jsonStateBox").value);
+    if (typeof parsed.center === "string" && CENTERS.some(c => c.sym === parsed.center)) state.center = parsed.center;
+    if (typeof parsed.x === "number") state.x = Math.max(2, Math.min(4, Math.round(parsed.x)));
+    if (typeof parsed.e === "number") state.e = Math.max(0, Math.min(2, Math.round(parsed.e)));
+    if (typeof parsed.order === "number") state.order = [1, 2, 3].includes(parsed.order) ? parsed.order : 1;
+    if (typeof parsed.score === "number") state.score = Math.max(0, Math.round(parsed.score));
+    if (typeof parsed.combo === "number") state.combo = Math.max(0, Math.round(parsed.combo));
+    if (typeof parsed.lives === "number") state.lives = Math.max(0, Math.min(3, Math.round(parsed.lives)));
+    if (typeof parsed.missionIdx === "number") state.missionIdx = Math.abs(Math.round(parsed.missionIdx)) % MISSIONS.length;
+    if (typeof parsed.sprintIdx === "number") state.sprintIdx = Math.abs(Math.round(parsed.sprintIdx)) % SPRINT_QS.length;
+    buildCenterChips();
+    syncControls();
+    updateHud();
+    if (["build", "sprint", "sandbox"].includes(parsed.mode)) switchMode(parsed.mode);
+    refreshExportTexts();
+    document.getElementById("exportStatusNote").textContent = "JSON durumu başarıyla yüklendi.";
+  } catch (err) {
+    document.getElementById("exportStatusNote").textContent = "Geçersiz JSON formatı. Lütfen kontrol edin.";
+  }
+}
+
+document.getElementById("exportModal").addEventListener("click", e => {
+  if (e.target.id === "exportModal") closeExportModal();
+});
+
+buildCenterChips();
+syncControls();
+loadMission();
+requestAnimationFrame(renderScene);
+</script>
+
+</body></html>
