@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Molekül Laboratuvarı: Hibritleşme ve VSEPR Kuramı (12. Sınıf Kimya)</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: rgba(15, 23, 42, 0.88);
+    --border: rgba(56, 189, 248, 0.3);
+    --accent: #38bdf8;
+    --accent2: #a855f7;
+    --success: #22c55e;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+  header {
+    background: linear-gradient(90deg, #0f172a, #1e1b4b);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 10;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .badge { background: rgba(56,189,248,0.15); border: 1px solid var(--accent); color: var(--accent); padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .stats { display: flex; gap: 16px; align-items: center; font-size: 14px; font-weight: 600; }
+  .stat-box { background: rgba(30, 41, 59, 0.8); padding: 6px 14px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.2); }
+  .main-container { flex: 1; display: grid; grid-template-columns: 340px 1fr 370px; height: calc(100vh - 54px); position: relative; }
+  .panel {
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    padding: 16px;
+    overflow-y: auto;
+    z-index: 5;
+  }
+  .left-panel { border-right: 1px solid var(--border); }
+  .right-panel { border-left: 1px solid var(--border); }
+  h2 { font-size: 15px; color: var(--accent); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px; }
+  h3 { font-size: 14px; color: #e2e8f0; margin: 12px 0 6px; }
+  .mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+  .tab-btn {
+    background: #1e293b; color: var(--muted); border: 1px solid rgba(148,163,184,0.2);
+    padding: 8px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; transition: 0.2s;
+  }
+  .tab-btn.active { background: linear-gradient(135deg, #0284c7, #6366f1); color: white; border-color: transparent; }
+  .mol-list { display: flex; flex-direction: column; gap: 8px; }
+  .mol-card {
+    background: rgba(30, 41, 59, 0.7); border: 1px solid rgba(148,163,184,0.18);
+    border-radius: 10px; padding: 10px 12px; cursor: pointer; transition: 0.2s;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .mol-card:hover { border-color: var(--accent); transform: translateX(2px); }
+  .mol-card.active { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); }
+  .mol-formula { font-size: 16px; font-weight: 700; color: #fff; }
+  .mol-sub { font-size: 12px; color: var(--muted); }
+  .vsepr-pill { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.4); padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+
+  #viewport { position: relative; width: 100%; height: 100%; background: radial-gradient(circle at center, #131c31 0%, #060913 100%); cursor: grab; }
+  #viewport:active { cursor: grabbing; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .hud-top {
+    position: absolute; top: 14px; left: 14px; right: 14px;
+    display: flex; justify-content: space-between; pointer-events: none;
+  }
+  .hud-card {
+    background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 10px; pointer-events: auto; font-size: 12px;
+  }
+  .hud-bottom {
+    position: absolute; bottom: 14px; left: 14px; right: 14px;
+    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
+  }
+  .toggle-btn {
+    background: rgba(15, 23, 42, 0.88); color: #e2e8f0; border: 1px solid var(--border);
+    padding: 7px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; font-weight: 600; transition: 0.2s;
+  }
+  .toggle-btn.on { background: rgba(56, 189, 248, 0.25); border-color: var(--accent); color: #fff; }
+
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .info-item { background: rgba(30, 41, 59, 0.65); padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(148,163,184,0.12); }
+  .info-label { font-size: 11px; color: var(--muted); }
+  .info-val { font-size: 14px; font-weight: 700; color: #fff; margin-top: 2px; }
+
+  .orbital-box {
+    background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(148,163,184,0.2);
+    border-radius: 10px; padding: 10px; margin-bottom: 12px;
+  }
+  .orb-row { display: flex; align-items: center; justify-content: space-between; margin: 6px 0; font-size: 12px; }
+  .orb-circles { display: flex; gap: 5px; }
+  .orb-circle {
+    width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #64748b;
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold;
+    background: #0f172a;
+  }
+  .orb-circle.hybrid { border-color: #22c55e; background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+  .orb-circle.unhybrid { border-color: #3b82f6; background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+
+  .quiz-card { background: rgba(30, 41, 59, 0.75); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .quiz-q { font-size: 14px; line-height: 1.5; margin-bottom: 12px; color: #f8fafc; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+  .opt-btn {
+    text-align: left; background: #0f172a; border: 1px solid rgba(148,163,184,0.25);
+    color: #e2e8f0; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; transition: 0.2s;
+  }
+  .opt-btn:hover { border-color: var(--accent); background: rgba(56,189,248,0.1); }
+  .opt-btn.correct { background: rgba(34,197,94,0.25); border-color: var(--success); color: #bbf7d0; }
+  .opt-btn.wrong { background: rgba(239,68,68,0.25); border-color: var(--danger); color: #fecaca; }
+
+  .feedback { margin-top: 10px; padding: 10px; border-radius: 8px; font-size: 12.5px; line-height: 1.45; display: none; }
+  .action-btn {
+    width: 100%; margin-top: 10px; padding: 10px; border: none; border-radius: 8px;
+    background: linear-gradient(135deg, #0284c7, #7c3aed); color: white; font-weight: 700; cursor: pointer;
+  }
+  .lewis-box {
+    font-family: 'Courier New', monospace; background: #090d16; padding: 10px; border-radius: 8px;
+    text-align: center; font-size: 16px; letter-spacing: 2px; color: #38bdf8; border: 1px dashed rgba(56,189,248,0.35);
+    margin: 8px 0;
+  }
+  .builder-controls { display: flex; flex-direction: column; gap: 10px; }
+  .control-row { display: flex; justify-content: space-between; align-items: center; background: rgba(30,41,59,0.7); padding: 10px; border-radius: 8px; }
+  .step-btns button {
+    width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--accent);
+    background: #0f172a; color: white; font-weight: bold; cursor: pointer;
+  }
+  @media (max-width: 1050px) {
+    .main-container { grid-template-columns: 1fr; grid-template-rows: auto 45vh auto; overflow-y: auto; }
+    body { overflow: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span style="font-size:22px;">⚛️</span>
+    <div>
+      <div style="font-weight:700; font-size:15px;">3D Molekül Laboratuvarı: Hibritleşme & VSEPR</div>
+      <div style="font-size:11px; color:#94a3b8;">MEB 12. Sınıf Kimya • EBA & MEBİ Kazanım Uyumlu</div>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat-box">🏆 Puan: <span id="scoreVal" style="color:#38bdf8;">0</span></div>
+    <div class="stat-box">🔥 Seri: <span id="streakVal" style="color:#f59e0b;">0</span></div>
+    <div class="stat-box">🎯 Görev: <span id="missionVal" style="color:#22c55e;">1 / 12</span></div>
+  </div>
+</header>
+
+<div class="main-container">
+  <!-- SOL PANEL: MOD VE MOLEKÜL SEÇİMİ -->
+  <div class="panel left-panel">
+    <div class="mode-tabs">
+      <button class="tab-btn active" id="tabExplore" onclick="setMode('explore')">🔬 3D Keşif</button>
+      <button class="tab-btn" id="tabBuilder" onclick="setMode('builder')">🛠️ VSEPR Kurucu</button>
+      <button class="tab-btn" id="tabQuiz" onclick="setMode('quiz')" style="grid-column: span 2;">🎮 MEB & MEBİ Görev Sınavı</button>
+    </div>
+
+    <div id="exploreSidebar">
+      <h2>📚 Ders Kitabı Molekülleri</h2>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+        Sayfa 85-94 arası işlenen tüm örnek molekülleri 3B döndürerek inceleyin.
+      </p>
+      <div class="mol-list" id="molList"></div>
+    </div>
+
+    <div id="builderSidebar" style="display:none;">
+      <h2>🛠️ İnteraktif VSEPR Simülatörü</h2>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+        Merkez atom (A) etrafındaki bağlı atom (X) ve ortaklanmamış elektron çifti (E) sayılarını değiştirerek VSEPR itme kuvvetlerini gözlemleyin!
+      </p>
+      <div class="builder-controls">
+        <div class="control-row">
+          <div>
+            <div style="font-weight:700; font-size:13px;">Bağlı Atom Sayısı (X)</div>
+            <div style="font-size:11px; color:var(--muted);">Sigma (σ) bağı yapan gruplar</div>
+          </div>
+          <div class="step-btns">
+            <button onclick="changeBuilder('X', -1)">-</button>
+            <span id="bXVal" style="margin:0 10px; font-weight:700;">4</span>
+            <button onclick="changeBuilder('X', 1)">+</button>
+          </div>
+        </div>
+        <div class="control-row">
+          <div>
+            <div style="font-weight:700; font-size:13px;">Ortaklanmamış e⁻ Çifti (E)</div>
+            <div style="font-size:11px; color:var(--muted);">Bağları iterek açıyı daraltır</div>
+          </div>
+          <div class="step-btns">
+            <button onclick="changeBuilder('E', -1)">-</button>
+            <span id="bEVal" style="margin:0 10px; font-weight:700;">0</span>
+            <button onclick="changeBuilder('E', 1)">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="orbital-box" style="margin-top:14px;">
+        <div style="font-size:12px; color:#38bdf8; font-weight:700; margin-bottom:4px;">💡 VSEPR Temel İlkesi</div>
+        <div style="font-size:12px; color:#cbd5e1; line-height:1.45;">
+          Ortaklanmamış elektron çiftleri (E), uzay boşluğunda daha geniş hacme yayılır ve bağ elektronlarını daha güçlü iterek bağ açısını daraltır:
+          <br><b>CH₄ (109,5°) → NH₃ (107°) → H₂O (104,5°)</b>
+        </div>
+      </div>
+    </div>
+
+    <div id="quizSidebar" style="display:none;">
+      <h2>🎯 Kazanım Kontrol Listesi</h2>
+      <div style="font-size:12px; color:#cbd5e1; line-height:1.5;">
+        • <b>12.2.2.1:</b> Tek, çift ve üçlü bağların oluşumunu σ ve π bağları ile açıklar.<br><br>
+        • <b>12.2.2.2:</b> Moleküllerin geometrilerini merkez atomun orbitallerinin hibritleşmesi ve VSEPR kuramı ile açıklar.<br><br>
+        • Soruları çözerken 3B sahnedeki modeli farenizle döndürerek ipucu alabilirsiniz!
+      </div>
+    </div>
+  </div>
+
+  <!-- ORTA PANEL: 3D CANVAS SAHNESİ -->
+  <div id="viewport">
+    <canvas id="molCanvas"></canvas>
+    <div class="hud-top">
+      <div class="hud-card">
+        <span style="color:#38bdf8; font-weight:700;" id="hudTitle">CH₄ — Metan</span>
+        <span style="color:#94a3b8; margin-left:8px;" id="hudSubtitle">Düzgün Dörtyüzlü (Tetrahedral)</span>
+      </div>
+      <div class="hud-card" style="color:#94a3b8;">
+        🖱️ Sürükle: 360° Döndür • Tekerlek: Yakınlaştır
+      </div>
+    </div>
+    <div class="hud-bottom">
+      <button class="toggle-btn on" id="btnOrbitals" onclick="toggleLayer('orbitals')">🟣 Hibrit & π Orbitalleri</button>
+      <button class="toggle-btn on" id="btnLonePairs" onclick="toggleLayer('lonePairs')">🟡 Ortaklanmamış e⁻ (E)</button>
+      <button class="toggle-btn on" id="btnAngles" onclick="toggleLayer('angles')">📐 Bağ Açısı & σ/π Etiketleri</button>
+      <button class="toggle-btn on" id="btnAutoRotate" onclick="toggleLayer('autoRotate')">🔄 Otomatik Dönüş</button>
+    </div>
+  </div>
+
+  <!-- SAĞ PANEL: DETAYLI KİMYA ANALİZİ VEYA SINAV -->
+  <div class="panel right-panel">
+    <div id="detailPanel">
+      <h2>📊 Molekül & Orbital Analizi</h2>
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="info-label">VSEPR Gösterimi</div>
+          <div class="info-val" id="dVsepr" style="color:#d8b4fe;">AX₄</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Hibritleşme Türü</div>
+          <div class="info-val" id="dHybrid" style="color:#4ade80;">sp³ (%25 s, %75 p)</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Molekül Geometrisi</div>
+          <div class="info-val" id="dGeom">Düzgün dörtyüzlü</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Bağ Açısı & Polarite</div>
+          <div class="info-val" id="dAngle">109,5° • Apolar</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Sigma (σ) Bağı</div>
+          <div class="info-val" id="dSigma" style="color:#38bdf8;">4 adet (s - sp³)</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">Pi (π) Bağı</div>
+          <div class="info-val" id="dPi" style="color:#f472b6;">0 adet</div>
+        </div>
+      </div>
+
+      <h3>🧬 Lewis Nokta / Yapı Formülü</h3>
+      <div class="lewis-box" id="dLewis">H : C(H)(H) : H</div>
+
+      <h3>⚡ Merkez Atom Orbital Enerji Şeması</h3>
+      <div class="orbital-box" id="dOrbitalDiagram"></div>
+
+      <h3>📖 Ders Kitabı & MEBİ Notu</h3>
+      <div style="background:rgba(30,41,59,0.6); padding:10px; border-radius:8px; font-size:12.5px; line-height:1.5; color:#cbd5e1;" id="dNote"></div>
+    </div>
+
+    <div id="quizPanel" style="display:none;">
+      <h2>🧪 MEB & MEBİ Değerlendirme Görevi</h2>
+      <div class="quiz-card">
+        <div style="font-size:11px; color:var(--accent); font-weight:700; margin-bottom:6px;" id="qBadge">SORU 1 / 12 • KAVRAM BİLGİSİ</div>
+        <div class="quiz-q" id="qText">Soru yükleniyor...</div>
+        <div class="quiz-opts" id="qOpts"></div>
+        <div class="feedback" id="qFeedback"></div>
+        <button class="action-btn" id="nextQBtn" style="display:none;" onclick="nextQuestion()">Sonraki Göreve Geç ➔</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== MEB 12. SINIF KİMYA MOLEKÜL VERİ TABANI ====================
+const MOLECULES = [
+  {
+    id: "BeH2",
+    formula: "BeH₂",
+    name: "Berilyum Hidrür",
+    vsepr: "AX₂",
+    hybrid: "sp (%50 s, %50 p)",
+    geom: "Doğrusal",
+    angle: "180°",
+    polarity: "Apolar",
+    sigma: "2 adet (s - sp)",
+    pi: "0 adet",
+    lewis: "H : Be : H",
+    ground: "₄Be: 1s² 2s² (Temel hâlde yarı dolu orbital yok)",
+    excited: "2s'deki 1 elektron boş 2p orbitaline uyarılır",
+    hybridState: ["↑", "↑"],
+    unhybridState: ["", ""],
+    note: "Be atomu 2A grubundadır. Temel hâlde yarı dolu orbitali olmamasına rağmen uyarılma ve sp hibritleşmesi yaparak 2 kovalent bağ oluşturur. Oktet kuralına uymaz. Merkez atomda ortaklanmamış e⁻ çifti olmadığı için bağ açısı 180° ve molekül apolardır (Sayfa 85-86).",
+    centerColor: "#84cc16",
+    centerLabel: "Be",
+    atoms: [
+      { pos: [-2.1, 0, 0], color: "#f8fafc", r: 0.42, label: "H", bondOrder: 1, bondTag: "σ (s-sp)" },
+      { pos: [ 2.1, 0, 0], color: "#f8fafc", r: 0.42, label: "H", bondOrder: 1, bondTag: "σ (s-sp)" }
+    ],
+    lonePairs: [],
+    hybridLobes: [ [-1.2,0,0], [1.2,0,0] ],
+    piLobes: []
+  },
+  {
+    id: "BH3",
+    formula: "BH₃",
+    name: "Bor Trihidrür",
+    vsepr: "AX₃",
+    hybrid: "sp² (%33,3 s, %66,6 p)",
+    geom: "Düzlem üçgen",
+    angle: "120°",
+    polarity: "Apolar",
+    sigma: "3 adet (s - sp²)",
+    pi: "0 adet",
+    lewis: "H : B(H) : H",
+    ground: "₅B: 1s² 2s² 2p¹ (1 yarı dolu orbital)",
+    excited: "2s'deki 1 elektron boş 2p'ye geçer (3 yarı dolu)",
+    hybridState: ["↑", "↑", "↑"],
+    unhybridState: [""],
+    note: "3A grubundaki B atomu 1 adet 2s ve 2 adet 2p orbitalini kaynaştırarak 3 özdeş sp² hibrit orbitali oluşturur. Elektron çiftleri arasındaki itmenin en az olması için bağ açısı 120° olur. Oktet boşluğu vardır, molekül simetrik olduğundan apolardır (Sayfa 86-87).",
+    centerColor: "#f472b6",
+    centerLabel: "B",
+    atoms: [
+      { pos: [0, 2.0, 0], color: "#f8fafc", r: 0.42, label: "H", bondOrder: 1, bondTag: "σ (s-sp²)" },
+      { pos: [-1.732, -1.0, 0], color: "#f8fafc", r: 0.42, label: "H", bondOrder: 1, bondTag: "σ (s-sp²)" },
+      { pos: [ 1.732, -1.0, 0], color: "#f8fafc", r: 0.42, label: "H", bondOrder: 1, bondTag: "σ (s-sp²)" }
+    ],
+    lonePairs: [],
+    hybridLobes: [ [0,1.15,0], [-1.0,-0.58,0], [1.0,-0.58,0] ],
+    piLobes: []
+  },
+  {
+    id: "CH4",
+    formula: "CH₄",
+    name: "Metan",
+    vsepr: "AX₄",
+    hybrid: "sp³ (%25 s, %75 p)",
+    geom: "Düzgün dörtyüzlü",
+    angle: "109,5°",
+    polarity: "Apolar",
+    sigma: "4 adet (s - sp³)",
+    pi: "0 adet",
+    lewis: "H : C(H)(H) : H",
+    ground: "₆C: 1s² 2s² 2pₓ¹ 2pᵧ¹ (2 yarı dolu orbital)",
+    excited: "2s'deki 1 elektron 2p₂'ye uyarılır (4 yarı dolu)",
+    hybridState: ["↑", "↑", "↑", "↑"],
+    unhybridState: [],
+    note: "Karbon atomu 1 adet 2s ve 3 adet 2p orbitalinin hibritleşmesiyle 4 özdeş sp³ orbitali oluşturur. C—H bağları polar olmasına rağmen molekül geometrisi simetrik (düzgün dörtyüzlü) olduğu için bileşke dipol sıfırdır ve molekül apolardır (Sayfa 87-88).",
+    centerColor: "#334155",
+    centerLabel: "C",
+    atoms: [
+      { pos: [0, 1.9, 0], color: "#f8fafc", r: 0.42, label: "H", bondOrder: 1, bondTag: "σ (s-sp³)" },
+      { pos: [1.79, -0.63, 0], color: "#f8fafc", r: 0.42, label: "H", bondOrder: 1, bondTag: "σ (s-sp³)" },
+      { pos: [-0.895, -0.63, 1.55], color: "#f8fafc", r: 0.42, label: "H", bondOrder: 1, bondTag: "σ (s-sp³)" },
+      { pos: [-0.895, -0.63, -1.55], color: "#f8fafc", r: 0.42, label: "H", bondOrder: 1, bondTag: "σ (s-sp³)" }
+    ],
+    lonePairs: [],
+    hybridLobes: [ [0,1.1,0], [1.05,-0.37,0], [-0.52,-0.37,0.9], [-0.52,-0.37,-0.9] ],
+    piLobes: []
+  },
+  {
+    id: "NH3",
+    formula: "NH₃",
+    name: "Amonyak",
+    vsepr: "AX₃E",
+    hybrid: "sp³ (%25 s, %75 p)",
+    geom: "Üçgen piramit",
+    angle: "107°",
+    polarity: "Polar",
+    sigma: "3 adet (s - sp³)",
+    pi: "0 adet",
+    lewis: "H : N(:)(H) : H",
+    ground: "₇N: 1s² 2s² 2p³ (3 yarı dolu p orbitali)",
+    excited: "Uyarılma olmadan 2s ve 2p orbitalleri kaynaşır",
+    hybridState: ["↑↓", "↑", "↑", "↑"],
+    unhybridState: [],
+    note: "N atomu sp³ hibritleşmesi yapar. Tam dolu sp³ orbitalindeki 1 çift ortaklanmamış elektron (E), uzayda geniş hacme yayılarak bağ elektronlarını iter ve 109,5° olması gereken açıyı 107°'ye düşürür. Molekül asimetrik ve polardır (Sayfa 92).",
+    centerColor: "#2563eb",
+    centerLabel: "N",
+    atoms: [
+      { pos: [1.75, -0.72, 0], color: "#f8fafc", r: 0.42, label: "H", bondOrder: 1, bondTag: "σ (s-sp³)" },
+      { pos: [-0.875, -0.72, 1.515], color: "#f8fafc", r: 0.42, label: "H", bondOrder: 1, bondTag: "σ (s-sp³)" },
+      { pos: [-0.875, -0.72, -1.515], color: "#f8fafc", r: 0.42, label: "H", bondOrder: 1, bondTag: "σ (s-sp³)" }
+    ],
+    lonePairs: [
+      { pos: [0, 1.35, 0] }
+    ],
+    hybridLobes: [ [1.0,-0.4,0], [-0.5,-0.4,0.88], [-0.5,-0.4,-0.88] ],
+    piLobes: []
+  },
+  {
+    id: "H2O",
+    formula: "H₂O",
+    name: "Su",
+    vsepr: "AX₂E₂",
+    hybrid: "sp³ (%25 s, %75 p)",
+    geom: "Kırık doğru (Açısal)",
+    angle: "104,5°",
+    polarity: "Polar",
+    sigma: "2 adet (s - sp³)",
+    pi: "0 adet",
+    lewis: "H : O(:)(:) : H",
+    ground: "₈O: 1s² 2s² 2p⁴ (2 yarı dolu p orbitali)",
+    excited: "2s ve 2p orbitalleri doğrudan sp³ hibritleşmesi yapar",
+    hybridState: ["↑↓", "↑↓", "↑", "↑"],
+    unhybridState: [],
+    note: "O atomundaki 2 çift ortaklanmamış elektron (E₂), bağ elektronlarını NH₃'e göre daha fazla ittiği için bağ açısı 104,5°'ye düşer. Açısal geometri suya güçlü dipol moment ve oda koşullarında sıvı kalma özelliği kazandırır (Sayfa 85 & 93).",
+    centerColor: "#dc2626",
+    centerLabel: "O",
+    atoms: [
+      { pos: [-1.45, -1.15, 0], color: "#f8fafc", r: 0.42, label: "H", bondOrder: 1, bondTag: "σ (s-sp³)" },
+      { pos: [ 1.45, -1.15, 0], color: "#f8fafc", r: 0.42, label: "H", bondOrder: 1, bondTag: "σ (s-sp³)" }
+    ],
+    lonePairs: [
+      { pos: [0, 1.05, 0.92] },
+      { pos: [0, 1.05, -0.92] }
+    ],
+    hybridLobes: [ [-0.85,-0.68,0], [0.85,-0.68,0] ],
+    piLobes: []
+  },
+  {
+    id: "C2H4",
+    formula: "C₂H₄",
+    name: "Eten (Etilen)",
+    vsepr: "AX₃ (Her C için)",
+    hybrid: "sp²",
+    geom: "Düzlem üçgen",
+    angle: "120°",
+    polarity: "Apolar",
+    sigma: "5 adet (4 s-sp², 1 sp²-sp²)",
+    pi: "1 adet (p - p yan yana)",
+    lewis: "H₂C :: CH₂",
+    ground: "₆C: 1s² 2s² 2p²",
+    excited: "1 adet 2s + 2 adet 2p → 3 sp²; 1 p orbitali hibritleşmeye katılmaz",
+    hybridState: ["↑", "↑", "↑"],
+    unhybridState: ["↑"],
+    note: "Her C atomu sp² hibritleşmesi yapar. C atomları arasında sp²-sp² uç uca örtüşmesiyle 1 σ bağı, hibritleşmeye katılmayan dik p orbitallerinin yan yana örtüşmesiyle 1 π bağı oluşur. Toplam 5 σ, 1 π bağı içerir (Sayfa 88-89).",
+    centerColor: "#334155",
+    centerLabel: "C",
+    multiCenter: [
+      { pos: [-1.05, 0, 0], color: "#334155", r: 0.56, label: "C" },
+      { pos: [ 1.05, 0, 0], color: "#334155", r: 0.56, label: "C" }
+    ],
+    multiBonds: [
+      { a: [-1.05, 0, 0], b: [1.05, 0, 0], order: 2, tag: "1σ + 1π" },
+      { a: [-1.05, 0, 0], b: [-2.05, 1.35, 0], order: 1, tag: "σ" },
+      { a: [-1.05, 0, 0], b: [-2.05,-1.35, 0], order: 1, tag: "σ" },
+      { a: [ 1.05, 0, 0], b: [ 2.05, 1.35, 0], order: 1, tag: "σ" },
+      { a: [ 1.05, 0, 0], b: [ 2.05,-1.35, 0], order: 1, tag: "σ" }
+    ],
+    atoms: [
+      { pos: [-2.05, 1.35, 0], color: "#f8fafc", r: 0.38, label: "H" },
+      { pos: [-2.05,-1.35, 0], color: "#f8fafc", r: 0.38, label: "H" },
+      { pos: [ 2.05, 1.35, 0], color: "#f8fafc", r: 0.38, label: "H" },
+      { pos: [ 2.05,-1.35, 0], color: "#f8fafc", r: 0.38, label: "H" }
+    ],
+    lonePairs: [],
+    hybridLobes: [],
+    piLobes: [
+      { a: [-1.05, 0.85, 0], b: [1.05, 0.85, 0], color: "rgba(59, 130, 246, 0.45)" },
+      { a: [-1.05,-0.85, 0], b: [1.05,-0.85, 0], color: "rgba(59, 130, 246, 0.45)" }
+    ]
+  },
+  {
+    id: "C2H2",
+    formula: "C₂H₂",
+    name: "Etin (Asetilen)",
+    vsepr: "AX₂ (Her C için)",
+    hybrid: "sp",
+    geom: "Doğrusal",
+    angle: "180°",
+    polarity: "Apolar",
+    sigma: "3 adet (2 s-sp, 1 sp-sp)",
+    pi: "2 adet (2 çift p - p)",
+    lewis: "H : C ::: C : H",
+    ground: "₆C: 1s² 2s² 2p²",
+    excited: "1 adet 2s + 1 adet 2p → 2 sp; 2 adet p orbitali hibritleşmeye katılmaz",
+    hybridState: ["↑", "↑"],
+    unhybridState: ["↑", "↑"],
+    note: "Her C atomu sp hibritleşmesi yapar. C atomları arasında 1 σ (sp-sp) ve birbirine dik 2 adet π (p-p) bağı oluşur. Molekül doğrusal (180°) ve apolardır. Üçlü bağ en kısa ve enerjisi en yüksek C-C bağıdır (Sayfa 90-91).",
+    centerColor: "#334155",
+    centerLabel: "C",
+    multiCenter: [
+      { pos: [-0.95, 0, 0], color: "#334155", r: 0.56, label: "C" },
+      { pos: [ 0.95, 0, 0], color: "#334155", r: 0.56, label: "C" }
+    ],
+    multiBonds: [
+      { a: [-0.95, 0, 0], b: [0.95, 0, 0], order: 3, tag: "1σ + 2π" },
+      { a: [-0.95, 0, 0], b: [-2.45, 0, 0], order: 1, tag: "σ" },
+      { a: [ 0.95, 0, 0], b: [ 2.45, 0, 0], order: 1, tag: "σ" }
+    ],
+    atoms: [
+      { pos: [-2.45, 0, 0], color: "#f8fafc", r: 0.38, label: "H" },
+      { pos: [ 2.45, 0, 0], color: "#f8fafc", r: 0.38, label: "H" }
+    ],
+    lonePairs: [],
+    hybridLobes: [],
+    piLobes: [
+      { a: [-0.95, 0.85, 0], b: [0.95, 0.85, 0], color: "rgba(59, 130, 246, 0.45)" },
+      { a: [-0.95,-0.85, 0], b: [0.95,-0.85, 0], color: "rgba(59, 130, 246, 0.45)" },
+      { a: [-0.95, 0, 0.85], b: [0.95, 0, 0.85], color: "rgba(236, 72, 153, 0.45)" },
+      { a: [-0.95, 0,-0.85], b: [0.95, 0,-0.85], color: "rgba(236, 72, 153, 0.45)" }
+    ]
+  }
+];
+
+// ==================== MEB DERS KİTABI & MEBİ SORU BANKASI (12 GÖREV) ====================
+const QUESTIONS = [
+  {
+    molId: "H2O",
+    badge: "SORU 1 / 12 • DERS KİTABI BAŞLARKEN (S.85)",
+    q: "Su (H₂O) molekülü kırık doğru (açısal) yerine doğrusal geometriye sahip olsaydı aşağıdakilerden hangisi gerçekleşirdi?",
+    opts: [
+      "Oda sıcaklığında sıvı hâlde değil gaz hâlinde bulunurdu ve yaşam var olamazdı.",
+      "Molekül polarlığı daha da artar ve kaynama noktası 200 °C'ye çıkardı.",
+      "Oksijen atomu sp³ yerine sp² hibritleşmesi yapardı.",
+      "Moleküldeki kovalent bağ sayısı 4'e yükselirdi."
+    ],
+    ans: 0,
+    exp: "Ders kitabı s.85 'Başlarken' bölümünde vurgulandığı üzere: Su doğrusal geometriye sahip olsaydı apolar olur, moleküller arası çekim kuvveti azalır ve oda sıcaklığında gaz hâlinde bulunurdu."
+  },
+  {
+    molId: "BeH2",
+    badge: "SORU 2 / 12 • HİBRİTLEŞME KARAKTERİ (S.85-86)",
+    q: "₄Be ve ₁H elementlerinden oluşan BeH₂ molekülündeki hibrit orbitallerinin s ve p karakteri yüzdesi nedir?",
+    opts: [
+      "%25 s, %75 p",
+      "%33,3 s, %66,6 p",
+      "%50 s, %50 p",
+      "%75 s, %25 p"
+    ],
+    ans: 2,
+    exp: "Be atomunda 1 adet 2s ve 1 adet 2p orbitali kaynaşarak iki özdeş sp hibrit orbitali oluşturur. Bu nedenle orbitaller %50 s ve %50 p karakteri taşır (Sayfa 85)."
+  },
+  {
+    molId: "BH3",
+    badge: "SORU 3 / 12 • BH₃ MOLEKÜLÜ (S.86-87)",
+    q: "₅B ve ₁H elementlerinden oluşan BH₃ molekülü ile ilgili aşağıdakilerden hangisi YANLIŞTIR?",
+    opts: [
+      "VSEPR gösterimi AX₃ şeklindedir.",
+      "Merkez atom olan B oktet kuralına uyar.",
+      "Bağ açısı 120° ve molekül geometrisi düzlem üçgendir.",
+      "Bağ elektronları simetrik dağıldığı için molekül apolardır."
+    ],
+    ans: 1,
+    exp: "BH₃ molekülünde merkez atom B etrafında 3 bağ (6 elektron) bulunur; yani B atomu oktet kuralına uymaz (Sayfa 87)."
+  },
+  {
+    molId: "CH4",
+    badge: "SORU 4 / 12 • POLARLIK VE GEOMETRİ (S.88)",
+    q: "CH₄ (metan) molekülünde C—H bağları polar olmasına rağmen molekülün apolar olmasının temel nedeni nedir?",
+    opts: [
+      "Karbon atomunun ortaklanmamış elektron çifti içermesi",
+      "Molekülde pi (π) bağlarının bulunması",
+      "Düzgün dörtyüzlü simetrik geometride bağ elektronlarının simetrik dağılması",
+      "Bağ açısının 90° olması"
+    ],
+    ans: 2,
+    exp: "CH₄ bileşiğini oluşturan C—H bağları polardır fakat düzgün dörtyüzlü (109,5°) geometride bağ elektronları simetrik dağıldığı için bileşke dipol sıfırdır ve molekül apolardır (Sayfa 88)."
+  },
+  {
+    molId: "C2H4",
+    badge: "SORU 5 / 12 • ÇÖZÜMLÜ SORU UYARLAMASI (S.89)",
+    q: "X₂H₂ molekülü 3 sigma, 2 pi bağı içerdiğine göre X₂H₄ ve X₂H₆ moleküllerinin içerdiği sigma ve pi bağ sayıları sırasıyla nedir?",
+    opts: [
+      "X₂H₄: 5 sigma, 1 pi  |  X₂H₆: 7 sigma, 0 pi",
+      "X₂H₄: 4 sigma, 2 pi  |  X₂H₆: 6 sigma, 1 pi",
+      "X₂H₄: 6 sigma, 1 pi  |  X₂H₆: 8 sigma, 0 pi",
+      "X₂H₄: 5 sigma, 0 pi  |  X₂H₆: 7 sigma, 0 pi"
+    ],
+    ans: 0,
+    exp: "Ders kitabı s.89 Çözümlü Soru: X₂H₄ (C₂H₄) molekülünde 5 sigma, 1 pi bağı; X₂H₆ (C₂H₆) molekülünde ise 7 sigma bağı bulunur (pi bağı yoktur)."
+  },
+  {
+    molId: "C2H2",
+    badge: "SORU 6 / 12 • BAĞ ENERJİSİ VE UZUNLUĞU (S.91)",
+    q: "a: HC≡CH, b: H₂C=CH₂ ve c: H₃C–CH₃ moleküllerinin karbon atomları arasındaki kovalent bağlar için hangileri doğrudur?
+I. Bağ enerjisi: a > b > c
+II. Bağ uzunluğu: c > b > a
+III. C atomları arası sigma bağı sayısı: a = b = c",
+    opts: [
+      "Yalnız I",
+      "I ve II",
+      "I ve III",
+      "I, II ve III"
+    ],
+    ans: 3,
+    exp: "Ders kitabı s.91 Çözümlü Soru: Bağ sayısı arttıkça bağ enerjisi artar (üçlü > çift > tek), bağ uzunluğu kısalır (tek > çift > üçlü) ve her üçünde de C atomları arasında 1 tane sigma bağı vardır. Cevap I, II ve III."
+  },
+  {
+    molId: "C2H2",
+    badge: "SORU 7 / 12 • AÇIK FORMÜLDE HİBRİTLEŞME (S.91)",
+    q: "H–C(1)≡C(2)–C(3)H=C(4)=C(5)H–C(6)H₃ açık formülünde (Ders kitabı s.91 'Sıra Sizde' sorusu) sp, sp² ve sp³ hibritleşmesi yapan karbon atomu sayıları sırasıyla kaçtır?",
+    opts: [
+      "sp: 3,  sp²: 2,  sp³: 1",
+      "sp: 2,  sp²: 3,  sp³: 1",
+      "sp: 4,  sp²: 1,  sp³: 1",
+      "sp: 2,  sp²: 2,  sp³: 2"
+    ],
+    ans: 0,
+    exp: "Üçlü bağ yapan ilk iki C atomu (2 adet) ve iki çift bağ yapan ortadaki C atomu (1 adet) sp hibritleşmesi yapar (toplam 3 sp). Bir çift iki tek bağ yapan iki C atomu sp² (2 adet), dört tek bağ yapan son C atomu sp³ (1 adet) hibritleşmesi yapar!"
+  },
+  {
+    molId: "NH3",
+    badge: "SORU 8 / 12 • VSEPR AX₃E ANALİZİ (S.92)",
+    q: "VSEPR gösterimi AX₃E olan bileşik molekülü için aşağıdakilerden hangisi YANLIŞTIR? (Ders kitabı s.92)",
+    opts: [
+      "Molekül polardır.",
+      "Toplam dört tane atom içerir.",
+      "Ortaklanmış elektron sayısı üçtür.",
+      "Merkez atomun hibritleşme türü sp³tür."
+    ],
+    ans: 2,
+    exp: "Ders kitabı s.92 Çözümlü Soru: AX₃E molekülü 3 tane kovalent bağ içerir; yani 3 çift = 6 tane ortaklanmış elektron içerir (3 tane değil!)."
+  },
+  {
+    molId: "H2O",
+    badge: "SORU 9 / 12 • SIRA SİZDE KOVALENT BAĞ (S.93)",
+    q: "VSEPR gösterimleri a: AX₂, b: AX₄ ve c: AX₃E olan moleküllerin içerdikleri kovalent bağ sayılarının karşılaştırılması nasıldır? (S.93 Sıra Sizde)",
+    opts: [
+      "b > c > a",
+      "a > b > c",
+      "c > b > a",
+      "b > a > c"
+    ],
+    ans: 0,
+    exp: "Merkez atom A'ya bağlı atom sayısı (X) kovalent bağ sayısını verir: AX₄'te 4 bağ, AX₃E'de 3 bağ, AX₂'de 2 bağ vardır. Yani b > c > a."
+  },
+  {
+    molId: "H2O",
+    badge: "SORU 10 / 12 • BAĞ AÇISI KARŞILAŞTIRMASI (S.94)",
+    q: "CH₄, NH₃ ve H₂O moleküllerinin hepsinde merkez atom sp³ hibritleşmesi yapmasına rağmen bağ açılarının 109,5° > 107° > 104,5° şeklinde azalmasının sebebi nedir?",
+    opts: [
+      "Merkez atomların atom numaralarının artması",
+      "Merkez atomdaki ortaklanmamış elektron çifti sayısının artmasıyla bağ elektronlarına uygulanan itme kuvvetinin artması",
+      "Hidrojen atomlarının elektronegatifliğinin değişmesi",
+      "Pi bağı sayısının artması"
+    ],
+    ans: 1,
+    exp: "Ortaklanmamış elektron çifti sayısı CH₄'te 0, NH₃'te 1, H₂O'da 2'dir. Ortaklanmamış elektron çiftleri bağ elektronlarını daha fazla iterek açıyı 109,5°'den 107°'ye ve 104,5°'ye daraltır (Sayfa 92-94)."
+  },
+  {
+    molId: "C2H4",
+    badge: "SORU 11 / 12 • ORBİTAL ÖRTÜŞMELERİ (S.89-90)",
+    q: "C₂H₄ molekülündeki C–H ve C=C bağlarını oluşturan orbital örtüşmeleri aşağıdakilerden hangisinde doğru verilmiştir?",
+    opts: [
+      "C–H: s - sp²  |  C=C: bir (sp² - sp²) σ ve bir (p - p) π",
+      "C–H: s - sp³  |  C=C: bir (sp³ - sp³) σ ve bir (p - p) π",
+      "C–H: s - sp   |  C=C: iki adet (sp - sp) σ",
+      "C–H: p - sp²  |  C=C: bir (s - s) σ ve bir (p - p) π"
+    ],
+    ans: 0,
+    exp: "Ders kitabı s.89 şekil incelemesi: H atomunun yarı dolu s orbitali ile C atomunun sp² hibrit orbitali uç uca örtüşerek s-sp² sigma bağını; C atomları arasındaki dik p orbitalleri yan yana örtüşerek p-p pi bağını oluşturur."
+  },
+  {
+    molId: "BeH2",
+    badge: "SORU 12 / 12 • İKİ ATOMLU MOLEKÜLLER (S.85)",
+    q: "H₂, F₂ ve HF gibi iki atomlu moleküllerle ilgili ders kitabında yer alan bilgiye göre hangisi doğrudur?",
+    opts: [
+      "VSEPR gösterimleri AX şeklindedir ve merkez atomları sp hibritleşmesi yapar.",
+      "İki atomlu moleküllerin geometrik şekli doğrusaldır; merkez atom, hibritleşme, bağ açısı ve VSEPR gösterimi söz konusu değildir.",
+      "H₂ ve HF moleküllerinin ikisi de apolardır.",
+      "Bağ açıları 180° olarak tanımlanır."
+    ],
+    ans: 1,
+    exp: "Ders kitabı s.85: İki atomlu moleküllerin geometrik şekli doğrusaldır. H₂, F₂ apolar; HF polardır. İki atomlu moleküllerde merkez atom, hibritleşme, bağ açısı ve VSEPR gösterimi söz konusu değildir."
+  }
+];
+
+// ==================== OYUN DURUMU VE 3D MOTOR (SAF CANVAS 3D PROJEKSİYON) ====================
+let state = {
+  mode: "explore",
+  activeMol: MOLECULES[2], // CH4 başlangıç
+  builderX: 4,
+  builderE: 0,
+  rotX: 0.35,
+  rotY: 0.55,
+  zoom: 115,
+  layers: { orbitals: true, lonePairs: true, angles: true, autoRotate: true },
+  score: 0,
+  streak: 0,
+  qIndex: 0,
+  answered: false
+};
+
+const canvas = document.getElementById("molCanvas");
+const ctx = canvas.getContext("2d");
+
+function resizeCanvas() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * window.devicePixelRatio;
+  canvas.height = rect.height * window.devicePixelRatio;
+  ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+// Fare / Dokunmatik 3D Döndürme Kontrolleri
+let dragging = false, lastX = 0, lastY = 0;
+canvas.addEventListener("mousedown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; state.layers.autoRotate = false; updateLayerButtons(); });
+window.addEventListener("mouseup", () => dragging = false);
+window.addEventListener("mousemove", e => {
+  if (!dragging) return;
+  state.rotY += (e.clientX - lastX) * 0.01;
+  state.rotX += (e.clientY - lastY) * 0.01;
+  lastX = e.clientX; lastY = e.clientY;
+});
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  state.zoom = Math.max(60, Math.min(200, state.zoom - e.deltaY * 0.08));
+}, { passive: false });
+
+// Touch desteği
+canvas.addEventListener("touchstart", e => {
+  if (e.touches.length === 1) {
+    dragging = true; lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+    state.layers.autoRotate = false; updateLayerButtons();
+  }
+});
+canvas.addEventListener("touchmove", e => {
+  if (!dragging || e.touches.length !== 1) return;
+  state.rotY += (e.touches[0].clientX - lastX) * 0.012;
+  state.rotX += (e.touches[0].clientY - lastY) * 0.012;
+  lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+});
+canvas.addEventListener("touchend", () => dragging = false);
+
+// 3D -> 2D Perspektif Dönüşümü
+function project3D(p, w, h) {
+  let [x, y, z] = p;
+  // X ekseni etrafında dönüş
+  const cosX = Math.cos(state.rotX), sinX = Math.sin(state.rotX);
+  let y1 = y * cosX - z * sinX;
+  let z1 = y * sinX + z * cosX;
+  // Y ekseni etrafında dönüş
+  const cosY = Math.cos(state.rotY), sinY = Math.sin(state.rotY);
+  let x2 = x * cosY + z1 * sinY;
+  let z2 = -x * sinY + z1 * cosY;
+
+  const fov = 7.5;
+  const scale = (fov / (fov + z2)) * state.zoom;
+  return {
+    x: w / 2 + x2 * scale,
+    y: h / 2 - y1 * scale,
+    z: z2,
+    scale: scale
+  };
+}
+
+// VSEPR Kurucu için dinamik geometri üretici
+function getBuilderMolecule(X, E) {
+  const total = X + E;
+  let vsepr = `AX${X}` + (E > 0 ? (E === 1 ? "E" : `E${E}`) : "");
+  let hybrid = total === 2 ? "sp" : total === 3 ? "sp²" : "sp³";
+  let geom = "Tanımsız";
+  let angle = "-";
+  let polarity = E === 0 ? "Apolar (Simetrik)" : "Polar (Asimetrik)";
+  let coords = [];
+
+  if (total === 2) {
+    geom = "Doğrusal"; angle = "180°";
+    coords = [ [-2.0, 0, 0], [2.0, 0, 0] ];
+  } else if (total === 3) {
+    coords = [ [0, 2.0, 0], [-1.732, -1.0, 0], [1.732, -1.0, 0] ];
+    if (E === 0) { geom = "Düzlem üçgen"; angle = "120°"; }
+    else { geom = "Kırık doğru (Açısal)"; angle = "< 120° (~117°)"; }
+  } else if (total === 4) {
+    coords = [
+      [0, 1.9, 0],
+      [1.79, -0.63, 0],
+      [-0.895, -0.63, 1.55],
+      [-0.895, -0.63, -1.55]
+    ];
+    if (E === 0) { geom = "Düzgün dörtyüzlü"; angle = "109,5°"; }
+    else if (E === 1) { geom = "Üçgen piramit"; angle = "107°"; }
+    else if (E === 2) { geom = "Kırık doğru (Açısal)"; angle = "104,5°"; }
+  }
+
+  const atoms = [];
+  const lonePairs = [];
+  const hybridLobes = [];
+  for (let i = 0; i < total; i++) {
+    if (i < E) {
+      lonePairs.push({ pos: [coords[i][0]*0.72, coords[i][1]*0.72, coords[i][2]*0.72] });
+    } else {
+      atoms.push({ pos: coords[i], color: "#38bdf8", r: 0.42, label: "X", bondOrder: 1, bondTag: "σ" });
+      hybridLobes.push([coords[i][0]*0.58, coords[i][1]*0.58, coords[i][2]*0.58]);
+    }
+  }
+
+  return {
+    id: "BUILDER",
+    formula: vsepr,
+    name: `Özel VSEPR Modeli (${vsepr})`,
+    vsepr,
+    hybrid,
+    geom,
+    angle,
+    polarity,
+    sigma: `${X} adet (σ)`,
+    pi: "0 adet",
+    lewis: `Merkez Atom A: ${X} bağ + ${E} ortaklanmamış e⁻ çifti`,
+    ground: `Toplam elektron bölgesi (X + E) = ${total}`,
+    excited: `VSEPR itme kuvvetleri ile uzayda en uzak konumlanma`,
+    hybridState: Array(total).fill("↑"),
+    unhybridState: [],
+    note: `A merkez atomuna ${X} adet X atomu bağlı ve ${E} çift ortaklanmamış elektron bulunuyor. Ortaklanmamış elektron çiftleri bağ elektronlarını iterek bağ açısını daraltır.`,
+    centerColor: "#a855f7",
+    centerLabel: "A",
+    atoms,
+    lonePairs,
+    hybridLobes,
+    piLobes: []
+  };
+}
+
+// 3D Sahne Çizim Döngüsü
+function render() {
+  const w = canvas.width / window.devicePixelRatio;
+  const h = canvas.height / window.devicePixelRatio;
+  ctx.clearRect(0, 0, w, h);
+
+  if (state.layers.autoRotate) state.rotY += 0.007;
+
+  // Arka plan 3D koordinat eksenleri (hafif)
+  drawAxes(w, h);
+
+  const mol = state.mode === "builder" ? getBuilderMolecule(state.builderX, state.builderE) : state.activeMol;
+  const renderables = [];
+
+  // Merkez atom(lar)
+  if (mol.multiCenter) {
+    mol.multiCenter.forEach(c => {
+      const p = project3D(c.pos, w, h);
+      renderables.push({ type: "atom", z: p.z, p, color: c.color, r: c.r, label: c.label });
+    });
+    mol.multiBonds.forEach(b => {
+      const p1 = project3D(b.a, w, h);
+      const p2 = project3D(b.b, w, h);
+      renderables.push({ type: "bond", z: (p1.z + p2.z)/2, p1, p2, order: b.order, tag: b.tag });
+    });
+  } else {
+    const p0 = project3D([0,0,0], w, h);
+    renderables.push({ type: "atom", z: p0.z, p: p0, color: mol.centerColor, r: 0.62, label: mol.centerLabel });
+
+    mol.atoms.forEach(a => {
+      const pa = project3D(a.pos, w, h);
+      renderables.push({ type: "bond", z: (p0.z + pa.z)/2, p1: p0, p2: pa, order: a.bondOrder || 1, tag: a.bondTag || "σ" });
+    });
+  }
+
+  // Çevre atomlar
+  mol.atoms.forEach(a => {
+    const p = project3D(a.pos, w, h);
+    renderables.push({ type: "atom", z: p.z, p, color: a.color, r: a.r, label: a.label });
+  });
+
+  // Hibrit orbital lobları
+  if (state.layers.orbitals && mol.hybridLobes) {
+    const p0 = project3D([0,0,0], w, h);
+    mol.hybridLobes.forEach(lobePos => {
+      const pl = project3D(lobePos, w, h);
+      renderables.push({ type: "lobe", z: pl.z + 0.05, p0, pl });
+    });
+  }
+
+  // Pi orbital bulutları (C2H4, C2H2)
+  if (state.layers.orbitals && mol.piLobes) {
+    mol.piLobes.forEach(pi => {
+      const p1 = project3D(pi.a, w, h);
+      const p2 = project3D(pi.b, w, h);
+      renderables.push({ type: "piCloud", z: (p1.z + p2.z)/2, p1, p2, color: pi.color });
+    });
+  }
+
+  // Ortaklanmamış elektron çiftleri (E)
+  if (state.layers.lonePairs && mol.lonePairs) {
+    const p0 = project3D([0,0,0], w, h);
+    mol.lonePairs.forEach(lp => {
+      const pl = project3D(lp.pos, w, h);
+      renderables.push({ type: "lonePair", z: pl.z, p0, pl });
+    });
+  }
+
+  // Derinlik sıralaması (Painter's Algorithm: uzaktan yakına)
+  renderables.sort((a, b) => b.z - a.z);
+
+  renderables.forEach(item => {
+    if (item.type === "bond") drawBond(item);
+    else if (item.type === "lobe") drawHybridLobe(item);
+    else if (item.type === "piCloud") drawPiCloud(item);
+    else if (item.type === "lonePair") drawLonePair(item);
+    else if (item.type === "atom") drawSphere(item);
+  });
+
+  // Bağ açısı göstergesi
+  if (state.layers.angles && mol.atoms.length >= 2 && !mol.multiCenter) {
+    drawAngleArc(mol, w, h);
+  }
+
+  requestAnimationFrame(render);
+}
+
+function drawAxes(w, h) {
+  const origin = project3D([0,0,0], w, h);
+  const axes = [
+    { end: [3.2,0,0], label: "x" },
+    { end: [0,3.2,0], label: "y" },
+    { end: [0,0,3.2], label: "z" }
+  ];
+  ctx.save();
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+  ctx.fillStyle = "rgba(148, 163, 184, 0.35)";
+  ctx.font = "11px sans-serif";
+  axes.forEach(ax => {
+    const pe = project3D(ax.end, w, h);
+    ctx.beginPath();
+    ctx.moveTo(origin.x, origin.y);
+    ctx.lineTo(pe.x, pe.y);
+    ctx.stroke();
+    ctx.fillText(ax.label, pe.x + 4, pe.y);
+  });
+  ctx.restore();
+}
+
+function drawBond({ p1, p2, order, tag }) {
+  ctx.save();
+  const dx = p2.x - p1.x, dy = p2.y - p1.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len;
+
+  const offsets = order === 1 ? [0] : order === 2 ? [-5, 5] : [-8, 0, 8];
+  offsets.forEach((off, idx) => {
+    ctx.beginPath();
+    ctx.moveTo(p1.x + nx * off, p1.y + ny * off);
+    ctx.lineTo(p2.x + nx * off, p2.y + ny * off);
+    ctx.lineWidth = order === 1 ? 6 : 4;
+    ctx.strokeStyle = (order > 1 && idx !== Math.floor(offsets.length/2)) ? "#3b82f6" : "#94a3b8";
+    ctx.lineCap = "round";
+    ctx.stroke();
+  });
+
+  if (state.layers.angles && tag) {
+    const mx = (p1.x + p2.x)/2, my = (p1.y + p2.y)/2;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.fillRect(mx - 22, my - 9, 44, 16);
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "bold 10px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(tag, mx, my + 3);
+  }
+  ctx.restore();
+}
+
+function drawHybridLobe({ p0, pl }) {
+  ctx.save();
+  const dx = pl.x - p0.x, dy = pl.y - p0.y;
+  const angle = Math.atan2(dy, dx);
+  const dist = Math.hypot(dx, dy);
+  ctx.translate(p0.x, p0.y);
+  ctx.rotate(angle);
+  const grad = ctx.createLinearGradient(0, 0, dist, 0);
+  grad.addColorStop(0, "rgba(168, 85, 247, 0.05)");
+  grad.addColorStop(0.6, "rgba(168, 85, 247, 0.35)");
+  grad.addColorStop(1, "rgba(34, 197, 94, 0.45)");
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.ellipse(dist * 0.55, 0, dist * 0.52, dist * 0.24, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawPiCloud({ p1, p2, color }) {
+  ctx.save();
+  const dx = p2.x - p1.x, dy = p2.y - p1.y;
+  const angle = Math.atan2(dy, dx);
+  const dist = Math.hypot(dx, dy);
+  ctx.translate((p1.x + p2.x)/2, (p1.y + p2.y)/2);
+  ctx.rotate(angle);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, dist * 0.65, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 10px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("π bağı (p-p)", 0, 3);
+  ctx.restore();
+}
+
+function drawLonePair({ p0, pl }) {
+  ctx.save();
+  const dx = pl.x - p0.x, dy = pl.y - p0.y;
+  const angle = Math.atan2(dy, dx);
+  const dist = Math.hypot(dx, dy);
+  ctx.translate(p0.x, p0.y);
+  ctx.rotate(angle);
+
+  // Sarı elektron bulutu lobu
+  ctx.fillStyle = "rgba(245, 158, 11, 0.28)";
+  ctx.strokeStyle = "rgba(245, 158, 11, 0.7)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(dist * 0.65, 0, dist * 0.55, dist * 0.34, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // İki elektron noktası
+  ctx.fillStyle = "#fde047";
+  ctx.beginPath();
+  ctx.arc(dist * 0.9, -6, 4.5, 0, Math.PI * 2);
+  ctx.arc(dist * 0.9,  6, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawSphere({ p, color, r, label }) {
+  ctx.save();
+  const radius = Math.max(12, r * p.scale);
+  const grad = ctx.createRadialGradient(
+    p.x - radius * 0.32, p.y - radius * 0.32, radius * 0.1,
+    p.x, p.y, radius
+  );
+  grad.addColorStop(0, "#ffffff");
+  grad.addColorStop(0.3, color);
+  grad.addColorStop(1, "#020617");
+
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = (color === "#f8fafc") ? "#0f172a" : "#ffffff";
+  ctx.font = `bold ${Math.max(11, Math.round(radius * 0.55))}px sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, p.x, p.y);
+  ctx.restore();
+}
+
+function drawAngleArc(mol, w, h) {
+  const p0 = project3D([0,0,0], w, h);
+  const p1 = project3D(mol.atoms[0].pos, w, h);
+  const p2 = project3D(mol.atoms[1].pos, w, h);
+  const a1 = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+  const a2 = Math.atan2(p2.y - p0.y, p2.x - p0.x);
+
+  ctx.save();
+  ctx.strokeStyle = "#f59e0b";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.arc(p0.x, p0.y, 44, a1, a2, false);
+  ctx.stroke();
+
+  const midA = (a1 + a2) / 2;
+  const tx = p0.x + Math.cos(midA) * 62;
+  const ty = p0.y + Math.sin(midA) * 62;
+  ctx.fillStyle = "#fbbf24";
+  ctx.font = "bold 12px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(mol.angle, tx, ty);
+  ctx.restore();
+}
+
+// ==================== ARAYÜZ GÜNCELLEME FONKSİYONLARI ====================
+function initMolList() {
+  const list = document.getElementById("molList");
+  list.innerHTML = "";
+  MOLECULES.forEach(m => {
+    const div = document.createElement("div");
+    div.className = "mol-card" + (m.id === state.activeMol.id ? " active" : "");
+    div.innerHTML = `
+      <div>
+        <div class="mol-formula">${m.formula} <span style="font-size:12px; font-weight:400; color:#94a3b8;">(${m.name})</span></div>
+        <div class="mol-sub">${m.geom} • ${m.angle} • ${m.polarity}</div>
+      </div>
+      <div class="vsepr-pill">${m.vsepr}</div>
+    `;
+    div.onclick = () => selectMolecule(m);
+    list.appendChild(div);
+  });
+}
+
+function selectMolecule(mol) {
+  state.activeMol = mol;
+  initMolList();
+  updateDetailPanel(mol);
+}
+
+function updateDetailPanel(mol) {
+  document.getElementById("hudTitle").textContent = `${mol.formula} — ${mol.name}`;
+  document.getElementById("hudSubtitle").textContent = `${mol.geom} (${mol.vsepr})`;
+  document.getElementById("dVsepr").textContent = mol.vsepr;
+  document.getElementById("dHybrid").textContent = mol.hybrid;
+  document.getElementById("dGeom").textContent = mol.geom;
+  document.getElementById("dAngle").textContent = `${mol.angle} • ${mol.polarity}`;
+  document.getElementById("dSigma").textContent = mol.sigma;
+  document.getElementById("dPi").textContent = mol.pi;
+  document.getElementById("dLewis").textContent = mol.lewis;
+  document.getElementById("dNote").textContent = mol.note;
+
+  const diag = document.getElementById("dOrbitalDiagram");
+  let hybHtml = mol.hybridState.map(e => `<div class="orb-circle hybrid">${e}</div>`).join("");
+  let unhybHtml = (mol.unhybridState || []).map(e => `<div class="orb-circle unhybrid">${e}</div>`).join("");
+  diag.innerHTML = `
+    <div style="font-size:11px; color:#94a3b8; margin-bottom:4px;"><b>Temel Hâl:</b> ${mol.ground}</div>
+    <div style="font-size:11px; color:#94a3b8; margin-bottom:8px;"><b>Uyarılma / Kaynaşma:</b> ${mol.excited}</div>
+    <div class="orb-row">
+      <span style="color:#4ade80; font-weight:700;">Hibrit Orbitaller (${mol.hybrid.split(' ')[0]}):</span>
+      <div class="orb-circles">${hybHtml}</div>
+    </div>
+    ${unhybHtml ? `<div class="orb-row"><span style="color:#60a5fa; font-weight:700;">Hibritleşmeyen p:</span><div class="orb-circles">${unhybHtml}</div></div>` : ""}
+  `;
+}
+
+function setMode(mode) {
+  state.mode = mode;
+  document.getElementById("tabExplore").classList.toggle("active", mode === "explore");
+  document.getElementById("tabBuilder").classList.toggle("active", mode === "builder");
+  document.getElementById("tabQuiz").classList.toggle("active", mode === "quiz");
+
+  document.getElementById("exploreSidebar").style.display = mode === "explore" ? "block" : "none";
+  document.getElementById("builderSidebar").style.display = mode === "builder" ? "block" : "none";
+  document.getElementById("quizSidebar").style.display = mode === "quiz" ? "block" : "none";
+
+  document.getElementById("detailPanel").style.display = mode === "quiz" ? "none" : "block";
+  document.getElementById("quizPanel").style.display = mode === "quiz" ? "block" : "none";
+
+  if (mode === "builder") {
+    updateDetailPanel(getBuilderMolecule(state.builderX, state.builderE));
+  } else if (mode === "explore") {
+    updateDetailPanel(state.activeMol);
+  } else if (mode === "quiz") {
+    loadQuestion();
+  }
+}
+
+function changeBuilder(param, delta) {
+  let X = state.builderX + (param === "X" ? delta : 0);
+  let E = state.builderE + (param === "E" ? delta : 0);
+  if (X < 2) X = 2;
+  if (E < 0) E = 0;
+  if (X + E > 4) return;
+  if (X === 2 && E > 2) return;
+  state.builderX = X;
+  state.builderE = E;
+  document.getElementById("bXVal").textContent = X;
+  document.getElementById("bEVal").textContent = E;
+  updateDetailPanel(getBuilderMolecule(X, E));
+}
+
+function toggleLayer(name) {
+  state.layers[name] = !state.layers[name];
+  updateLayerButtons();
+}
+
+function updateLayerButtons() {
+  document.getElementById("btnOrbitals").classList.toggle("on", state.layers.orbitals);
+  document.getElementById("btnLonePairs").classList.toggle("on", state.layers.lonePairs);
+  document.getElementById("btnAngles").classList.toggle("on", state.layers.angles);
+  document.getElementById("btnAutoRotate").classList.toggle("on", state.layers.autoRotate);
+}
+
+// ==================== SINAV MOTORU ====================
+function loadQuestion() {
+  state.answered = false;
+  const q = QUESTIONS[state.qIndex];
+  const mol = MOLECULES.find(m => m.id === q.molId) || MOLECULES[2];
+  state.activeMol = mol;
+  document.getElementById("hudTitle").textContent = `${mol.formula} — ${mol.name}`;
+  document.getElementById("hudSubtitle").textContent = `${mol.geom} (${mol.vsepr})`;
+
+  document.getElementById("missionVal").textContent = `${state.qIndex + 1} / ${QUESTIONS.length}`;
+  document.getElementById("qBadge").textContent = q.badge;
+  document.getElementById("qText").innerText = q.q;
+  document.getElementById("qFeedback").style.display = "none";
+  document.getElementById("nextQBtn").style.display = "none";
+
+  const optsDiv = document.getElementById("qOpts");
+  optsDiv.innerHTML = "";
+  const letters = ["A", "B", "C", "D"];
+  q.opts.forEach((optText, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "opt-btn";
+    btn.innerHTML = `<b>${letters[idx]})</b> ${optText}`;
+    btn.onclick = () => checkAnswer(idx, btn);
+    optsDiv.appendChild(btn);
+  });
+}
+
+function checkAnswer(idx, btn) {
+  if (state.answered) return;
+  state.answered = true;
+  const q = QUESTIONS[state.qIndex];
+  const allBtns = document.querySelectorAll(".opt-btn");
+  const fb = document.getElementById("qFeedback");
+
+  if (idx === q.ans) {
+    btn.classList.add("correct");
+    state.score += 100 + state.streak * 20;
+    state.streak += 1;
+    fb.style.background = "rgba(34,197,94,0.18)";
+    fb.style.border = "1px solid #22c55e";
+    fb.innerHTML = `<b>✅ Tebrikler! Doğru Cevap.</b><br>${q.exp}`;
+  } else {
+    btn.classList.add("wrong");
+    allBtns[q.ans].classList.add("correct");
+    state.streak = 0;
+    fb.style.background = "rgba(239,68,68,0.18)";
+    fb.style.border = "1px solid #ef4444";
+    fb.innerHTML = `<b>❌ Yanlış Cevap.</b><br>${q.exp}`;
+  }
+
+  document.getElementById("scoreVal").textContent = state.score;
+  document.getElementById("streakVal").textContent = state.streak;
+  fb.style.display = "block";
+  document.getElementById("nextQBtn").style.display = "block";
+  document.getElementById("nextQBtn").textContent = (state.qIndex < QUESTIONS.length - 1) ? "Sonraki Göreve Geç ➔" : "Testi Yeniden Başlat 🔄";
+}
+
+function nextQuestion() {
+  state.qIndex = (state.qIndex + 1) % QUESTIONS.length;
+  loadQuestion();
+}
+
+// Başlat
+initMolList();
+updateDetailPanel(state.activeMol);
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
